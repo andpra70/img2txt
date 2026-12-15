@@ -30,6 +30,10 @@ button:focus-visible, .dropzone:focus-visible, a:focus-visible { outline: 2px so
 .topbar { height: 64px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(215,230,206,.1); }
 .wordmark { display: inline-flex; gap: 11px; align-items: center; color: var(--text); text-decoration: none; font: 800 20px 'Manrope', sans-serif; letter-spacing: -1px; }
 .wordmark-dot { color: var(--accent); }
+.app-nav { display: flex; gap: 5px; align-items: center; padding: 4px; border: 1px solid #2a302a; border-radius: 24px; background: #171a17; }
+.app-nav-link { padding: 7px 12px; border-radius: 18px; color: #9da69a; text-decoration: none; font: 500 10px 'DM Mono', monospace; transition: background .2s, color .2s; }
+.app-nav-link:hover { color: var(--text); }
+.app-nav-link.is-active { background: #2a3423; color: var(--accent); }
 .brand-icon { display: grid; width: 23px; height: 23px; grid-template: 1fr 1fr / 1fr 1fr; gap: 3px; transform: rotate(-8deg); }
 .brand-icon span { background: var(--accent); border-radius: 2px; }
 .brand-icon span:nth-child(2) { opacity: .7; }.brand-icon span:nth-child(3) { opacity: .48; }.brand-icon span:nth-child(4) { opacity: .82; }
@@ -89,5 +93,5 @@ h1 em { color: var(--accent); font-style: normal; }
   .page-shell { padding: 0 25px; }.workspace { grid-template-columns: 1fr; }.upload-panel { border-right: 0; border-bottom: 1px solid var(--line); }.dropzone { min-height: 260px; }.results-panel { min-height: 400px; }
 }
 @media (max-width: 520px) {
-  .page-shell { padding: 0 17px; }.topbar { height: 58px; }.topbar-status { gap: 6px; }.status-chip, .device-badge { font-size: 8px; }.intro { padding-top: 6px; margin-bottom: 18px; }.intro-copy { font-size: 12px; }.workspace { border-radius: 11px; }.upload-panel, .results-panel { padding: 16px; }.dropzone { min-height: 200px; }.empty-state, .loading-state, .error-state { min-height: 270px; }.page-footer { flex-wrap: wrap; }.page-footer a { width: 100%; margin: 8px 0 0; }
+  .page-shell { padding: 0 17px; }.topbar { height: 58px; gap: 7px; }.wordmark { gap: 6px; font-size: 16px; }.brand-icon { width: 18px; height: 18px; }.app-nav { gap: 1px; }.app-nav-link { padding: 6px 8px; font-size: 8px; }.topbar-status { gap: 6px; }.status-chip, .device-badge { font-size: 8px; }.intro { padding-top: 6px; margin-bottom: 18px; }.intro-copy { font-size: 12px; }.workspace { border-radius: 11px; }.upload-panel, .results-panel { padding: 16px; }.dropzone { min-height: 200px; }.empty-state, .loading-state, .error-state { min-height: 270px; }.page-footer { flex-wrap: wrap; }.page-footer a { width: 100%; margin: 8px 0 0; }
 }
