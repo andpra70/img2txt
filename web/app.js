@@ -86,6 +86,43 @@ function updateModelMemory(ready = false) {
     : 'Chrome non espone la memoria del modello in questa pagina.';
 }
 
+function disposeTensors(value, disposed = new WeakSet()) {
+  if (!value || typeof value !== 'object' || disposed.has(value)) return;
+  disposed.add(value);
+  if (typeof value.dispose === 'function') {
+    value.dispose();
+    return;
+  }
+  for (const child of Object.values(value)) disposeTensors(child, disposed);
+}
+
+async function classifyImage(classifier, image, topK = 5) {
+  let inputs;
+  let outputs;
+  try {
+    inputs = await classifier.processor(image);
+    outputs = await classifier.model(inputs);
+    const logits = outputs.logits;
+    const values = logits.data;
+    const classCount = logits.dims.at(-1);
+    const offset = values.length - classCount;
+    const maxLogit = Math.max(...values.slice(offset));
+    const exponentials = Array.from(values.slice(offset), (value) => Math.exp(value - maxLogit));
+    const total = exponentials.reduce((sum, value) => sum + value, 0);
+    const labels = classifier.model.config.id2label;
+    return exponentials
+      .map((value, index) => ({
+        label: labels?.[index] ?? `LABEL_${index}`,
+        score: value / total,
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, topK);
+  } finally {
+    disposeTensors(outputs);
+    disposeTensors(inputs);
+  }
+}
+
 function formatBytes(bytes) {
   return bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -255,18 +292,27 @@ async function describeImage(image) {
   ]);
   const task = '<MORE_DETAILED_CAPTION>';
   const prompts = processor.construct_prompts(task);
-  const [visionInputs, textInputs] = await Promise.all([
-    processor(image),
-    tokenizer(prompts),
-  ]);
-  const generatedIds = await model.generate({
-    ...textInputs,
-    ...visionInputs,
-    max_new_tokens: 100,
-  });
-  const generatedText = tokenizer.batch_decode(generatedIds, { skip_special_tokens: false })[0];
-  const processed = processor.post_process_generation(generatedText, task, image.size);
-  return processed?.[task]?.trim() || generatedText.trim();
+  let visionInputs;
+  let textInputs;
+  let generatedIds;
+  try {
+    [visionInputs, textInputs] = await Promise.all([
+      processor(image),
+      tokenizer(prompts),
+    ]);
+    generatedIds = await model.generate({
+      ...textInputs,
+      ...visionInputs,
+      max_new_tokens: 100,
+    });
+    const generatedText = tokenizer.batch_decode(generatedIds, { skip_special_tokens: false })[0];
+    const processed = processor.post_process_generation(generatedText, task, image.size);
+    return processed?.[task]?.trim() || generatedText.trim();
+  } finally {
+    disposeTensors(generatedIds);
+    disposeTensors(textInputs);
+    disposeTensors(visionInputs);
+  }
 }
 
 function setFile(file) {
@@ -423,26 +469,18 @@ elements.classifyButton.addEventListener('click', async () => {
     // l'input dal blob URL usato soltanto per l'anteprima.
     const image = await RawImage.read(fileToClassify);
     elements.loadingMessage.textContent = `Immagine decodificata: ${image.width} × ${image.height}px.`;
-    const results = await classifier(image, { top_k: 5 });
-    elements.loadingTitle.textContent = 'Descrivo l’immagine';
-    elements.loadingMessage.textContent = 'Analizzo la scena e genero una descrizione dettagliata con Florence-2.';
-    elements.progressBar.style.width = '0%';
-    elements.progressLabel.textContent = navigator.gpu
-      ? 'Caricamento Florence-2 · WebGPU quantizzato'
-      : 'Caricamento Florence-2 · WASM q8';
-    const caption = await describeImage(image);
-    elements.loadingTitle.textContent = 'Controllo contenuto adulto';
-    elements.loadingMessage.textContent = 'Eseguo il modello dedicato al rilevamento NSFW.';
-    elements.progressBar.style.width = '0%';
-    elements.progressLabel.textContent = 'Caricamento modello NSFW · WASM q8';
-    const adultClassifier = await getAdultClassifier();
-    const adultResults = await adultClassifier(image, { top_k: 5 });
-    elements.loadingTitle.textContent = 'Distinguo le categorie adulte';
-    elements.loadingMessage.textContent = 'Controllo pornografia, hentai e contenuti sexy con un secondo modello.';
-    elements.progressBar.style.width = '0%';
-    elements.progressLabel.textContent = 'Caricamento classificatore categorie NSFW · WASM q8';
-    const pornClassifier = await getPornClassifier();
-    const pornResults = await pornClassifier(image, { top_k: 5 });
+    elements.loadingTitle.textContent = modelsReady ? 'Analizzo l’immagine' : 'Carico i modelli';
+    elements.loadingMessage.textContent = modelsReady
+      ? 'Modelli già in memoria: classificazione e descrizione procedono insieme.'
+      : 'Al primo avvio i modelli vengono caricati una volta e restano pronti per le prossime immagini.';
+    elements.progressBar.style.width = modelsReady ? '100%' : '0%';
+    elements.progressLabel.textContent = modelsReady ? 'Modelli pronti · inferenza in corso' : 'Primo caricamento dei modelli';
+    const [results, caption, adultResults, pornResults] = await Promise.all([
+      classifyImage(classifier, image),
+      describeImage(image),
+      getAdultClassifier().then((model) => classifyImage(model, image)),
+      getPornClassifier().then((model) => classifyImage(model, image)),
+    ]);
     renderResults(results, adultResults, pornResults, caption);
     modelsReady = true;
     updateModelMemory(true);
