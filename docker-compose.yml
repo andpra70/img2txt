@@ -1,0 +1,8 @@
+services:
+  img2txt:
+    build: .
+    image: docker.io/andpra70/img2txt:latest
+    container_name: img2txt
+    ports:
+      - "${PORT:-8080}:8080"
+    restart: unless-stopped

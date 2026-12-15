@@ -1,0 +1,9 @@
+.git
+.aws
+.agents
+.codex
+node_modules
+catalogo.csv
+le_mie_foto
+*.log
+.env

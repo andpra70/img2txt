@@ -1,0 +1,13 @@
+{
+  "name": "img2txt-catalogo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "trustedDependencies": ["onnxruntime-node"],
+  "scripts": {
+    "start": "node src/index.js",
+    "web": "bun run web/server.js",
+    "install:cuda": "env -u npm_package_json -u npm_config_local_prefix node ./node_modules/onnxruntime-node/script/install.js"
+  },
+  "dependencies": { "@huggingface/transformers": "^3.8.1" }
+}

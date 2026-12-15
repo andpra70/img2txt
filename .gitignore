@@ -1,0 +1,11 @@
+node_modules/
+.cache/
+le_mie_foto/
+catalogo.csv
+*.log
+.env
+.env.*
+!.env.example
+dist/
+coverage/
+.DS_Store
