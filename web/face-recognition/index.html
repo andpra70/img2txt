@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101210" />
+    <meta name="description" content="Confronta due volti nel browser con YuNet e SFace di OpenCV." />
+    <title>Face match — Immagini AI</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script type="module" src="./app.js"></script>
+    <style>
+      .face-workspace { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr); gap:18px; }
+      .face-inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+      .face-card,.face-result { min-width:0; padding:16px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); }
+      .face-card h2,.face-result h2 { margin:8px 0 12px; font-size:16px; }
+      .face-drop { position:relative; display:grid; min-height:230px; place-items:center; overflow:hidden; border:1px dashed var(--line-strong); border-radius:8px; background:var(--stage); cursor:pointer; }
+      .face-drop:hover { border-color:var(--accent); }
+      .face-drop input { position:absolute; width:1px; height:1px; opacity:0; }
+      .face-drop img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain; }
+      .face-hint { padding:16px; color:var(--muted); text-align:center; }
+      .face-controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px; }
+      .face-controls .primary-button { width:auto; min-width:220px; margin:0; }
+      .face-compare { min-height:46px; padding:0 16px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel-2); color:var(--text); cursor:pointer; }
+      .face-compare:disabled { opacity:.5; cursor:not-allowed; }
+      .face-result { display:flex; flex-direction:column; }
+      .face-score { margin:14px 0 4px; color:var(--accent-strong); font:800 clamp(42px,8vw,68px)/1 'Manrope',sans-serif; letter-spacing:-3px; }
+      .face-log { max-height:190px; overflow:auto; margin-top:auto; padding:10px; border-radius:6px; background:var(--stage); color:var(--muted); font:11px/1.5 ui-monospace,monospace; white-space:pre-wrap; }
+      @media(max-width:850px) { .face-workspace { grid-template-columns:1fr; } }
+      @media(max-width:560px) { .face-inputs { grid-template-columns:1fr; } .face-drop { min-height:190px; } }
+    </style>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="wordmark" href="../index.html" aria-label="Indice applicazioni"><span class="brand-icon" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Face<span class="wordmark-dot">match.</span></span></a>
+        <nav class="app-nav" aria-label="Applicazioni immagini">
+          <a class="app-nav-link" href="../index.html">Indice</a>
+          <a class="app-nav-link" href="../img2txt/">img2txt</a>
+          <a class="app-nav-link" href="../img2img/">img2img</a>
+          <a class="app-nav-link" href="../flux2/">FLUX.2</a>
+          <a class="app-nav-link" href="../handtrack/">Hand tracking</a>
+          <a class="app-nav-link is-active" href="./" aria-current="page">Face match</a>
+        </nav>
+        <div class="topbar-status" aria-label="Risorse runtime"><span class="status-chip" data-vram-value>VRAM* ~0 MB</span><span class="status-chip" data-workers-value>Worker 0</span></div>
+      </header>
+      <main>
+        <section class="intro"><p class="eyebrow">VISIONE ARTIFICIALE · IN LOCALE</p><h1>I due volti <em>corrispondono?</em></h1><p class="intro-copy">Confronta due immagini sul dispositivo con il riconoscimento facciale OpenCV. Foto e descrittori non vengono inviati al server.</p></section>
+        <section class="face-workspace" aria-label="Confronto facciale">
+          <div>
+            <div class="face-inputs">
+              <article class="face-card"><span class="step-label">01 / RIFERIMENTO</span><h2>Primo volto</h2><label class="face-drop" for="face-a"><input id="face-a" type="file" accept="image/*"><span class="face-hint" id="hint-a">Scegli o trascina una foto<br><small>Preferisci un volto frontale e nitido</small></span><img id="preview-a" alt="Anteprima primo volto" hidden></label></article>
+              <article class="face-card"><span class="step-label">02 / CONFRONTO</span><h2>Secondo volto</h2><label class="face-drop" for="face-b"><input id="face-b" type="file" accept="image/*"><span class="face-hint" id="hint-b">Scegli o trascina una foto<br><small>Preferisci un volto frontale e nitido</small></span><img id="preview-b" alt="Anteprima secondo volto" hidden></label></article>
+            </div>
+            <div class="face-controls"><button id="compare" class="primary-button" type="button" disabled><span>Confronta i volti</span><span class="button-arrow" aria-hidden="true">↗</span></button><button id="clear" class="face-compare" type="button">Svuota</button></div>
+          </div>
+          <aside class="face-result" aria-live="polite"><span class="step-label">RISULTATO SFACE</span><h2 id="status">Pronto</h2><div id="score" class="face-score">—</div><p id="message" class="intro-copy">Carica due immagini per avviare il confronto.</p><p class="control-hint">La somiglianza coseno è un’indicazione, non una prova d’identità. Cambi di posa, luce e qualità possono alterare il risultato.</p><div id="log" class="face-log">In attesa di immagini.</div></aside>
+        </section>
+        <footer class="page-footer"><span>Rilevatore <b>YuNet</b></span><span class="footer-separator">·</span><span>Descrittore <b>SFace</b></span><a href="https://huggingface.co/opencv/face_recognition_sface" target="_blank" rel="noreferrer">Modello OpenCV ↗</a></footer>
+      </main>
+    </div>
+  </body>
+</html>

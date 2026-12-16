@@ -44,6 +44,8 @@ const server = Bun.serve({
           'Content-Type': MIME_TYPES.get(path.extname(filePath).toLowerCase()) ?? 'application/octet-stream',
           'Cache-Control': 'no-cache',
           'X-Content-Type-Options': 'nosniff',
+          'Cross-Origin-Opener-Policy': 'same-origin',
+          'Cross-Origin-Embedder-Policy': 'require-corp',
         },
       });
     } catch {

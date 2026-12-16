@@ -1,11 +1,17 @@
-import {
+const {
   AutoProcessor,
   AutoTokenizer,
   Florence2ForConditionalGeneration,
   env,
   pipeline,
   RawImage,
-} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+} = await (async () => {
+  const { installRuntimeMetrics } = await import('../runtime-metrics.js');
+  installRuntimeMetrics();
+  const { installModelOpfs } = await import('../model-opfs.js');
+  await installModelOpfs();
+  return import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+})();
 
 const MODEL_ID = 'Xenova/vit-base-patch16-224';
 const ADULT_MODEL_ID = 'onnx-community/nsfw_image_detection-ONNX';

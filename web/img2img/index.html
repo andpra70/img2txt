@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101210" />
+    <meta name="description" content="Aumenta la risoluzione di un’immagine o genera immagini da un prompt, nel browser." />
+    <title>img2img — Modifica immagini</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <link rel="preconnect" href="https://huggingface.co" />
+    <link rel="stylesheet" href="../style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="wordmark" href="../index.html" aria-label="Indice applicazioni">
+          <span class="brand-icon" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span>img2<span class="wordmark-dot">AI.</span></span>
+        </a>
+        <nav class="app-nav" aria-label="Applicazioni immagini">
+          <a class="app-nav-link" href="../index.html">Indice</a>
+          <a class="app-nav-link" href="../img2txt/">img2txt</a>
+          <a class="app-nav-link is-active" href="./" aria-current="page">img2img</a>
+          <a class="app-nav-link" href="../flux2/">FLUX.2</a>
+          <a class="app-nav-link" href="../handtrack/">Hand tracking</a>
+          <a class="app-nav-link" href="../face-recognition/">Face match</a>
+        </nav>
+        <div class="topbar-status">
+          <span class="device-badge" id="runtime-badge"><span class="device-dot"></span>Rilevo WebGPU</span>
+          <span class="memory-badge" id="memory-badge" title="La memoria WebGPU effettiva non è esposta dal browser"><span class="memory-dot"></span><span id="memory-label">GPU: n/d</span></span>
+          <span class="memory-badge" data-vram-value>VRAM* ~0 MB</span>
+          <span class="memory-badge" data-workers-value>Worker 0</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <p class="eyebrow">CREAZIONE VISIVA · NEL BROWSER</p>
+          <h1>Modifica o crea <em>immagini.</em></h1>
+          <p class="intro-copy">Scegli un’operazione. I modelli vengono scaricati al primo uso e l’inferenza avviene sul tuo dispositivo.</p>
+        </section>
+
+        <section class="workspace img2img-workspace" aria-label="Strumenti immagini">
+          <div class="upload-panel">
+            <div class="section-heading">
+              <div><span class="step-label">01 / OPERAZIONE</span><h2>Seleziona uno strumento</h2></div>
+            </div>
+            <label class="field-label" for="operation">Modello</label>
+            <select id="operation" class="text-field">
+              <option value="swin2sr">Swin2SR · aumenta risoluzione 2×</option>
+              <option value="text2image">Janus Pro 1B · genera da testo</option>
+            </select>
+
+            <div id="source-controls" class="tool-controls">
+              <label class="field-label" for="source-image">Immagine da migliorare</label>
+              <input id="source-image" class="file-field" type="file" accept="image/jpeg,image/png,image/webp" />
+              <div class="source-preview" id="source-preview-wrap" hidden><img id="source-preview" alt="Anteprima immagine originale" /></div>
+              <p class="control-hint">Swin2SR ricostruisce i dettagli e porta l’immagine a una risoluzione doppia. Non modifica l’immagine seguendo un prompt.</p>
+            </div>
+
+            <div id="prompt-controls" class="tool-controls" hidden>
+              <label class="field-label" for="prompt">Descrivi l’immagine da generare</label>
+              <textarea id="prompt" class="text-field prompt-field" maxlength="1000" placeholder="Un faro sulla costa ligure al tramonto, fotografia analogica…"></textarea>
+              <p class="control-hint">Janus Pro 1B è un modello quantizzato che richiede WebGPU. Al primo uso scarica i pesi da Hugging Face; i risultati vengono creati da zero, senza usare un’immagine iniziale.</p>
+            </div>
+
+            <button id="run-button" class="primary-button" type="button" disabled><span id="run-label">Scegli un’immagine</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <p class="privacy-note"><span aria-hidden="true">◈</span> Le immagini restano nel browser; il download del modello arriva da Hugging Face.</p>
+          </div>
+
+          <div class="results-panel" aria-live="polite">
+            <div class="section-heading results-heading">
+              <div><span class="step-label">02 / RISULTATO</span><h2 id="result-title">Anteprima</h2></div>
+              <span class="local-badge"><span class="live-dot"></span> Elaborazione locale</span>
+            </div>
+            <div id="result-empty" class="empty-state">
+              <div class="empty-art" aria-hidden="true"><div class="art-frame"><span class="art-sun"></span><span class="art-hill art-hill-back"></span><span class="art-hill art-hill-front"></span><span class="art-spark spark-one">✳</span><span class="art-spark spark-two">✳</span></div></div>
+              <h3>Il risultato apparirà qui</h3><p>Seleziona un’operazione per iniziare.</p>
+            </div>
+            <div id="result-loading" class="loading-state" hidden>
+              <div class="loader-orbit"><span></span><span></span><span></span></div>
+              <h3 id="loading-title">Preparo il modello</h3><p id="loading-message">Il primo caricamento può richiedere tempo.</p>
+              <div class="load-progress"><span id="progress-bar"></span></div><span id="progress-label" class="progress-label">Avvio…</span>
+            </div>
+            <div id="result-error" class="error-state" hidden><span class="error-icon" aria-hidden="true">!</span><h3>Operazione non riuscita</h3><p id="error-message"></p></div>
+            <div id="result-output" class="image-output" hidden>
+              <canvas id="result-canvas"></canvas>
+              <a id="download-result" class="primary-button download-button" download="img2img-risultato.png"><span>Scarica immagine</span><span class="button-arrow" aria-hidden="true">↓</span></a>
+            </div>
+          </div>
+        </section>
+        <footer class="page-footer"><span>Swin2SR ×2</span><span class="footer-separator">·</span><span>Janus Pro 1B</span><a href="https://huggingface.co/onnx-community/Janus-Pro-1B-ONNX" target="_blank" rel="noreferrer">Modello Janus ↗</a></footer>
+      </main>
+    </div>
+  </body>
+</html>

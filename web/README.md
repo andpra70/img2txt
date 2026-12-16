@@ -1,6 +1,14 @@
-# img2txt nel browser
+# Applicazioni immagini AI
 
-La pagina analizza un’immagine caricata dall’utente direttamente nel browser con Transformers.js e ONNX Runtime. Florence-2 (`onnx-community/Florence-2-base-ft`) genera una descrizione dettagliata con `<MORE_DETAILED_CAPTION>`: usa WebGPU con quantizzazione mista quando disponibile e WASM q8 altrimenti. La classificazione generale mostra anche le classi ImageNet. Per contenuti adulti combina un rilevatore binario (`onnx-community/nsfw_image_detection-ONNX`) e un classificatore a cinque classi (`onnx-community/nsfw-classifier-ONNX`: `drawings`, `hentai`, `neutral`, `porn`, `sexy`); i risultati sono mostrati separatamente, con punteggi non equivalenti a una certezza. I modelli vengono scaricati al primo avvio e poi salvati nella cache del browser; l’immagine selezionata resta locale.
+La web app offre sei strumenti separati, elaborati nel browser:
+
+- **img2txt**: classificazione ImageNet, descrizione Florence-2 e controlli NSFW con Transformers.js/ONNX Runtime.
+- **img2img**: super-risoluzione Swin2SR e generazione da prompt Janus Pro.
+- **FLUX.2**: generazione e modifica immagini con FLUX.2 Klein via WebGPU.
+- **Hand tracking**: rilevamento webcam e landmarks della mano con il modello Hand Pose di TensorFlow.js.
+- **Face match**: confronto locale fra due immagini con YuNet e il modello SFace OpenCV.
+
+Ogni applicazione ha la propria cartella (`img2txt/`, `img2img/`, `flux2/`, `handtrack/`, `face-recognition/`). I moduli comuni per stile, metriche runtime e cache modelli restano nella directory `web/`.
 
 ## Avvio locale
 
@@ -10,12 +18,24 @@ Dalla cartella principale del progetto:
 bun run web
 ```
 
-Apri <http://127.0.0.1:8080>. Per cambiare porta: `PORT=3000 bun run web`, poi apri <http://127.0.0.1:3000>. Usa un browser recente con WebGPU abilitato per l’accelerazione GPU. Per caricare la libreria dal CDN e il modello da Hugging Face serve una connessione Internet al primo avvio.
+Apri <http://127.0.0.1:8080>. Per cambiare porta: `PORT=3000 bun run web`. Per i modelli Hugging Face e le librerie CDN serve una connessione Internet al primo utilizzo. Hand tracking richiede il permesso webcam e un’origine sicura (HTTPS o localhost).
+
+I modelli Transformers.js vengono memorizzati nell’Origin Private File System (OPFS) del browser e riutilizzati nelle visite successive. Lo spazio disponibile dipende dalla quota del browser; in caso di mancato supporto il runtime può usare la cache standard.
 
 ## Deploy Docker
 
-Per pubblicare il codice su Git esegui `./publish.sh`. Per costruire e pubblicare l’immagine Docker esegui `./deploy.sh [tag]` (predefinita `docker.io/andpra70/img2txt:latest`). Per aggiornare il servizio sul server di produzione esegui `./deploy-onserver.sh`; puoi configurare `DEPLOY_HOST` e `REMOTE_FRONT_CONTROLLER` come nelle app sorelle. Il front controller espone l’app su `/img2txt/`. In locale, `docker compose up --build -d` avvia il sito sulla porta 8080 (personalizzabile con `PORT`).
+Per pubblicare il codice su Git esegui `./publish.sh`. Per costruire e pubblicare l’immagine Docker esegui `./deploy.sh [tag]` (predefinita `docker.io/andpra70/img2txt:latest`). Per aggiornare il servizio sul server di produzione esegui `./deploy-onserver.sh`. Il front controller espone l’indice su `/img2txt/`; le applicazioni sono disponibili sotto `/img2txt/img2txt/`, `/img2txt/img2img/`, `/img2txt/flux2/`, `/img2txt/handtrack/` e `/img2txt/face-recognition/`. In locale, `docker compose up --build -d` avvia il sito sulla porta 8080.
 
-La navbar indica il backend selezionato e, quando Chrome espone `performance.memory`, una stima dell’heap JavaScript aggiunto dopo il caricamento del classificatore. La misura non include memoria GPU e non rappresenta il totale esatto della RAM occupata dai modelli.
+Il server web e Nginx impostano `Cross-Origin-Opener-Policy: same-origin` e `Cross-Origin-Embedder-Policy: require-corp` per `crossOriginIsolated` e i thread WASM. FLUX elabora il prompt con il text encoder prima di inizializzare il transformer e rilascia la relativa sessione; il runtime rilascia il device WebGPU dopo le fasi pesanti per contenere la VRAM. La misura VRAM visibile è una stima parziale, perché il browser non espone l’allocazione effettiva del dispositivo.
 
-La descrizione dettagliata è generata automaticamente e può essere imprecisa o omettere dettagli. Il rilevamento NSFW è probabilistico e può confondere nudità, pornografia, illustrazioni e contenuti non adulti. La soglia di evidenza mostrata è 50%; prova con un insieme rappresentativo di immagini e non considerare il risultato una verifica certa. Per le immagini NSFW l’interfaccia aggiunge una nota prudenziale e la descrizione resta visiva e non grafica.
+## Strumenti
+
+Apri `/img2txt/` per analizzare immagini. Florence-2 genera una descrizione dettagliata; la classificazione generale mostra le classi ImageNet. Il rilevamento di contenuti adulti combina un modello binario e uno a cinque classi, con risultati probabilistici.
+
+Apri `/img2img/` per aumentare la risoluzione 2× con `Xenova/swin2SR-lightweight-x2-64` o generare immagini da prompt con `onnx-community/Janus-Pro-1B-ONNX`. I modelli operano localmente nel browser.
+
+Apri `/flux2/` per FLUX.2 Klein 4B, basato sullo [Space ufficiale](https://huggingface.co/spaces/ryanhlewis/flux2-webgpu). Accetta un prompt e un’immagine facoltativa; gli asset custom low-bit vengono scaricati da Hugging Face. Consulta la licenza del modello prima dell’uso.
+
+Apri `/handtrack/` e avvia la webcam per rilevare le mani e i punti articolari in tempo reale. Il video resta sul dispositivo. La pagina si ispira alla [demo TensorFlow.js](https://storage.googleapis.com/tfjs-models/demos/handtrack/index.html) e carica TensorFlow.js e il modello Hand Pose da unpkg.
+
+Apri `/face-recognition/` per confrontare due volti. Il port carica OpenCV.js, YuNet per la rilevazione e SFace per il descrittore; i due modelli ONNX sono scaricati da Hugging Face e memorizzati in OPFS. Il punteggio e la soglia sono indicativi: la somiglianza non prova l’identità.

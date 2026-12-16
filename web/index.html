@@ -4,142 +4,48 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#101210" />
-    <meta name="description" content="Classifica un’immagine direttamente nel browser con un modello ONNX." />
-    <title>img2txt — Classificatore immagini</title>
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-    <link rel="preconnect" href="https://huggingface.co" />
+    <meta name="description" content="Scegli un’applicazione per classificare, migliorare o generare immagini nel browser." />
+    <title>Immagini AI — Applicazioni</title>
     <link rel="stylesheet" href="./style.css" />
-    <script type="module" src="./app.js"></script>
   </head>
   <body>
     <div class="page-shell">
       <header class="topbar">
-        <a class="wordmark" href="./" aria-label="img2txt home">
+        <a class="wordmark" href="./" aria-label="Indice applicazioni immagini">
           <span class="brand-icon" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-          <span>img2txt<span class="wordmark-dot">.</span></span>
+          <span>Immagini<span class="wordmark-dot"> AI.</span></span>
         </a>
         <nav class="app-nav" aria-label="Applicazioni immagini">
-          <a class="app-nav-link is-active" href="./" aria-current="page">img2txt</a>
-          <a class="app-nav-link" href="./img2img.html">img2img</a>
+          <a class="app-nav-link is-active" href="./" aria-current="page">Indice</a>
+          <a class="app-nav-link" href="./img2txt/">img2txt</a>
+          <a class="app-nav-link" href="./img2img/">img2img</a>
+          <a class="app-nav-link" href="./flux2/">FLUX.2</a>
+          <a class="app-nav-link" href="./handtrack/">Hand tracking</a>
+          <a class="app-nav-link" href="./face-recognition/">Face match</a>
         </nav>
         <div class="topbar-status" aria-label="Stato del modello">
-          <span id="model-memory" class="status-chip" title="Memoria JavaScript usata dalla pagina"><span class="live-dot"></span> Modello · in attesa</span>
-          <span id="device-badge" class="device-badge"><span class="device-dot"></span>Rilevo GPU</span>
+          <span class="status-chip"><span class="live-dot"></span> Modelli nel browser</span>
+          <span class="status-chip" data-vram-value title="Stima parziale della memoria buffer WebGPU">VRAM* ~0 MB</span>
+          <span class="status-chip" data-workers-value title="Worker creati dall’app">Worker 0</span>
         </div>
       </header>
 
-      <main>
+      <main class="app-index">
         <section class="intro">
-          <p class="eyebrow">VISIONE ARTIFICIALE · IN LOCALE</p>
-          <h1>Che cosa c’è <em>in questa immagine?</em></h1>
-          <p class="intro-copy">Descrizione e classificazione di contenuti adulti, elaborate sul dispositivo. L’immagine non viene inviata al server.</p>
+          <p class="eyebrow">STRUMENTI VISIVI · IN LOCALE</p>
+          <h1>Scegli la tua <em>applicazione.</em></h1>
+          <p class="intro-copy">Classifica, migliora o genera immagini direttamente nel browser. I modelli vengono scaricati al primo utilizzo.</p>
         </section>
-
-        <section class="workspace" aria-label="Classificatore immagini">
-          <div class="upload-panel">
-            <div class="section-heading">
-              <div>
-                <span class="step-label">01 / IMMAGINE</span>
-                <h2>Scegli una foto</h2>
-              </div>
-              <span class="file-types">JPG · PNG · WEBP</span>
-            </div>
-
-            <label class="dropzone" id="dropzone" for="file-input" tabindex="0">
-              <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" />
-              <span class="dropzone-content" id="dropzone-content">
-                <span class="upload-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15.5v3A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </span>
-                <strong>Trascina qui la tua immagine</strong>
-                <span>oppure <span class="browse-link">sfoglia i file</span></span>
-                <small>Massimo 20 MB</small>
-              </span>
-              <span class="preview-wrap" id="preview-wrap" hidden>
-                <img id="preview" alt="Anteprima dell’immagine selezionata" />
-                <span class="preview-scrim"><span class="change-photo">Cambia immagine</span></span>
-              </span>
-            </label>
-
-            <div class="image-meta" id="image-meta" hidden>
-              <span class="meta-mark" aria-hidden="true">↗</span>
-              <span id="image-name" class="image-name"></span>
-              <span id="image-size" class="image-size"></span>
-              <button id="remove-image" class="icon-button" type="button" aria-label="Rimuovi immagine">×</button>
-            </div>
-
-            <button id="classify-button" class="primary-button" type="button" disabled>
-              <span>Classifica immagine</span><span class="button-arrow" aria-hidden="true">↗</span>
-            </button>
-            <p class="privacy-note"><span aria-hidden="true">◈</span> L’immagine resta sul tuo dispositivo. Al primo avvio viene scaricato il modello.</p>
-          </div>
-
-          <div class="results-panel" aria-live="polite">
-            <div class="section-heading results-heading">
-              <div>
-                <span class="step-label">02 / RISULTATO</span>
-                <h2>Classificazione</h2>
-              </div>
-              <span class="local-badge"><span class="live-dot"></span> Analisi privata</span>
-            </div>
-
-            <div class="empty-state" id="empty-state">
-              <div class="empty-art" aria-hidden="true">
-                <div class="art-frame"><span class="art-sun"></span><span class="art-hill art-hill-back"></span><span class="art-hill art-hill-front"></span><span class="art-spark spark-one">✳</span><span class="art-spark spark-two">✳</span></div>
-              </div>
-              <h3>In attesa di un’immagine</h3>
-              <p>Le etichette più probabili appariranno qui, ordinate per confidenza.</p>
-            </div>
-
-            <div class="loading-state" id="loading-state" hidden>
-              <div class="loader-orbit"><span></span><span></span><span></span></div>
-              <h3 id="loading-title">Preparo il modello</h3>
-              <p id="loading-message">Al primo avvio il download può richiedere qualche minuto.</p>
-              <div class="load-progress"><span id="load-progress-bar"></span></div>
-              <span id="load-progress-label" class="progress-label">Avvio…</span>
-            </div>
-
-            <div class="error-state" id="error-state" hidden>
-              <span class="error-icon" aria-hidden="true">!</span>
-              <h3>Non riesco a classificare il file</h3>
-              <p id="error-message"></p>
-            </div>
-
-            <div class="results-state" id="results-state" hidden>
-              <div class="caption-result">
-                <span class="caption-mark" aria-hidden="true">“</span>
-                <div>
-                  <span class="summary-label">DESCRIZIONE DETTAGLIATA</span>
-                  <p id="caption-text">—</p>
-                </div>
-              </div>
-              <div class="adult-result">
-                <div class="adult-icon" aria-hidden="true">18+</div>
-                <div class="adult-copy">
-                  <span class="summary-label">PORNOGRAFIA E CONTENUTO ADULTO</span>
-                  <strong id="adult-label">—</strong>
-                  <p id="adult-detail">Due modelli dedicati · ONNX</p>
-                  <p id="porn-detail" class="porn-detail">Pornografia · hentai · sexy</p>
-                </div>
-                <span id="porn-score" class="adult-score">Porn —</span>
-              </div>
-              <div class="result-summary">
-                <div><span class="summary-label">PIÙ PROBABILE</span><strong id="top-label">—</strong></div>
-                <span id="top-score" class="top-score">—</span>
-              </div>
-              <div class="rank-list" id="rank-list"></div>
-              <div class="result-footer"><span class="footer-line"></span><span>TOP 5 · IMAGENET</span><span class="footer-line"></span></div>
-            </div>
-          </div>
+        <section class="app-cards" aria-label="Applicazioni disponibili">
+          <a class="app-card" href="./img2txt/"><span class="step-label">ANALISI</span><h2>img2txt</h2><p>Descrizione e classificazione di immagini, in locale.</p><span class="card-arrow">Apri applicazione ↗</span></a>
+          <a class="app-card" href="./img2img/"><span class="step-label">TRASFORMAZIONE</span><h2>img2img</h2><p>Aumenta la risoluzione o genera immagini da un prompt.</p><span class="card-arrow">Apri applicazione ↗</span></a>
+          <a class="app-card" href="./flux2/"><span class="step-label">GENERAZIONE</span><h2>FLUX.2</h2><p>Crea o modifica immagini con il modello FLUX.2 Klein via WebGPU.</p><span class="card-arrow">Apri applicazione ↗</span></a>
+          <a class="app-card" href="./handtrack/"><span class="step-label">RILEVAMENTO</span><h2>Hand tracking</h2><p>Rileva e segue le mani in tempo reale con la webcam.</p><span class="card-arrow">Apri applicazione ↗</span></a>
+          <a class="app-card" href="./face-recognition/"><span class="step-label">CONFRONTO</span><h2>Face match</h2><p>Confronta due volti sul dispositivo con il modello SFace.</p><span class="card-arrow">Apri applicazione ↗</span></a>
         </section>
-
-        <footer class="page-footer">
-          <span>Descrizione <b>Florence-2</b></span>
-          <span class="footer-separator">·</span>
-          <span>Inferenza locale con ONNX Runtime</span>
-          <a href="https://huggingface.co/onnx-community/Florence-2-base-ft" target="_blank" rel="noreferrer">Dettagli modello <span aria-hidden="true">↗</span></a>
-        </footer>
+        <footer class="page-footer"><span>Sei strumenti</span><span class="footer-separator">·</span><span>Elaborazione nel browser</span></footer>
       </main>
     </div>
+    <script type="module">import { installRuntimeMetrics } from './runtime-metrics.js'; installRuntimeMetrics();</script>
   </body>
 </html>

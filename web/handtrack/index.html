@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101210" />
+    <meta name="description" content="Rileva le mani in tempo reale con la webcam, direttamente nel browser." />
+    <title>Hand tracking — Immagini AI</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script defer crossorigin="anonymous" src="https://unpkg.com/@tensorflow/tfjs@2.1.0/dist/tf.min.js"></script>
+    <script defer crossorigin="anonymous" src="https://unpkg.com/@tensorflow-models/handpose@0.0.6/dist/handpose.js"></script>
+    <script type="module" src="./app.js"></script>
+    <style>
+      .hand-workspace { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(280px,.8fr); gap:18px; }
+      .hand-stage { position:relative; min-height:360px; overflow:hidden; display:grid; place-items:center; border:1px solid var(--line); border-radius:var(--radius); background:var(--stage); }
+      .hand-stage video,.hand-stage canvas { display:block; width:100%; max-height:70vh; object-fit:contain; }
+      .hand-stage canvas { position:absolute; inset:0; width:100%; height:100%; }
+      .hand-placeholder { padding:30px; text-align:center; color:var(--muted); }
+      .hand-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+      .hand-actions .primary-button { width:auto; min-width:220px; margin-top:0; }
+      .hand-stop { min-height:46px; padding:0 18px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel-2); color:var(--text); font:650 13px 'DM Sans',sans-serif; cursor:pointer; }
+      .hand-stop:disabled { opacity:.5; cursor:not-allowed; }
+      .hand-info { padding:18px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); }
+      .hand-info h2 { margin:0 0 12px; font-size:17px; }
+      .hand-info p { color:var(--muted); line-height:1.55; }
+      .hand-count { color:var(--accent-strong); font-size:42px; font-weight:800; letter-spacing:-2px; }
+      .hand-log { max-height:140px; overflow:auto; padding:10px; border-radius:6px; background:var(--stage); color:var(--muted); font:11px/1.5 ui-monospace,monospace; white-space:pre-wrap; }
+      @media(max-width:850px) { .hand-workspace { grid-template-columns:1fr; } .hand-stage { min-height:250px; } }
+    </style>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="wordmark" href="../index.html" aria-label="Indice applicazioni"><span class="brand-icon" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Hand<span class="wordmark-dot">track.</span></span></a>
+        <nav class="app-nav" aria-label="Applicazioni immagini">
+          <a class="app-nav-link" href="../index.html">Indice</a>
+          <a class="app-nav-link" href="../img2txt/">img2txt</a>
+          <a class="app-nav-link" href="../img2img/">img2img</a>
+          <a class="app-nav-link" href="../flux2/">FLUX.2</a>
+          <a class="app-nav-link is-active" href="./" aria-current="page">Hand tracking</a>
+          <a class="app-nav-link" href="../face-recognition/">Face match</a>
+        </nav>
+        <div class="topbar-status" aria-label="Risorse runtime"><span class="status-chip" data-vram-value>VRAM* ~0 MB</span><span class="status-chip" data-workers-value>Worker 0</span></div>
+      </header>
+      <main>
+        <section class="intro"><p class="eyebrow">VISIONE ARTIFICIALE · WEBCAM</p><h1>Segui il movimento <em>delle mani.</em></h1><p class="intro-copy">Rilevamento in tempo reale nel browser. Il video resta sul dispositivo e non viene inviato al server.</p></section>
+        <section class="hand-workspace" aria-label="Rilevamento mani">
+          <div>
+            <div class="hand-stage"><video id="camera" autoplay muted playsinline hidden></video><canvas id="overlay" hidden></canvas><div id="placeholder" class="hand-placeholder"><div class="empty-art" aria-hidden="true"><div class="art-frame"><span class="art-sun"></span><span class="art-hill art-hill-back"></span><span class="art-hill art-hill-front"></span></div></div><strong>La fotocamera è spenta</strong><p>Avvia il rilevamento per dare accesso alla webcam.</p></div></div>
+            <div class="hand-actions"><button id="start" class="primary-button" type="button"><span>Avvia rilevamento</span><span class="button-arrow" aria-hidden="true">↗</span></button><button id="stop" class="hand-stop" type="button" disabled>Ferma</button></div>
+          </div>
+          <aside class="hand-info"><span class="step-label">STATO RILEVAMENTO</span><h2 id="status">Pronto</h2><div id="count" class="hand-count">0</div><p>mani rilevate nel fotogramma corrente</p><p id="detail">Il modello hand pose verrà caricato nel browser al primo avvio.</p><div id="log" class="hand-log" aria-live="polite">In attesa di avvio.</div></aside>
+        </section>
+        <footer class="page-footer"><span>Hand pose <b>TensorFlow.js</b></span><span class="footer-separator">·</span><span>Elaborazione locale</span><a href="https://storage.googleapis.com/tfjs-models/demos/handtrack/index.html" target="_blank" rel="noreferrer">Demo originale ↗</a></footer>
+      </main>
+    </div>
+  </body>
+</html>
